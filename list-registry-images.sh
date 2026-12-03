@@ -42,7 +42,13 @@
 #     du -sh /registry/docker/registry/v2
 #   - An "untagged revision" may still be referenced by an ImageStream and
 #     running Deployments. The safe cleanup path is:
-#     oc adm prune images && oc registry gc
+#     oc adm prune images     (requires REGISTRY_STORAGE_DELETE_ENABLED=true
+#                               on the image-registry deployment, not the
+#                               default in OCP 4)
+#     then, only if orphaned data remains, run the registry garbage
+#     collector inside the pod (read-only mode first):
+#     registry garbage-collect /etc/docker/registry/config.yml
+#     Never delete blobs by hand.
 #   - If you see "!! skipped non-blob line" on stderr, the script file has
 #     been corrupted (usually a copy/paste heredoc issue) — check that the
 #     `EOF` terminator line is intact and unique.

@@ -99,8 +99,11 @@ myproject/myapp@sha256:7b09a12d45b1... image-registry.openshift-image-registry.s
   `du -sh /registry/docker/registry/v2` (run inside the pod).
 - An **untagged revision is not necessarily garbage**: ImageStreams
   reference images by digest even without a tag, and that digest may be
-  what your Deployments run. The safe cleanup path is
-  `oc adm prune images` followed by `oc registry gc` — never delete blobs
+  what your Deployments run. The safe cleanup path is `oc adm prune images`
+  (which requires `REGISTRY_STORAGE_DELETE_ENABLED=true` on the
+  `image-registry` deployment — not the default in OCP 4), then, only if
+  orphaned data remains, the registry garbage collector run inside the pod
+  (`registry garbage-collect`, read-only mode first) — never delete blobs
   by hand.
 
 ## Troubleshooting

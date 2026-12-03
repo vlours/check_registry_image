@@ -160,10 +160,24 @@ done
 ## Housekeeping
 
 - Deleting an ImageStream/tag removes the `repositories/` links but **not**
-  the blobs — they linger until garbage collection. In OCP 4 run
-  `oc registry gc` (`--dry-run` first); in OCP 3 use
-  `registry-garbage-collect` on the registry container. Prune API-side
-  references first with `oc adm prune images`.
+  the blob data. The cleanup path is `oc adm prune images`, which removes
+  `Image` objects from the API and — only when the registry has deletion
+  enabled (`oc -n openshift-image-registry set env deploy/image-registry
+  REGISTRY_STORAGE_DELETE_ENABLED=true`, not the default in OCP 4) — the
+  corresponding registry data. Content that no API operation can attribute
+  (orphaned blobs, interrupted `_uploads`) is reclaimed by the distribution
+  garbage collector, run inside the registry pod in read-only mode:
+
+  ```bash
+  oc -n openshift-image-registry set env deploy/image-registry \
+      REGISTRY_STORAGE_MAINTENANCE_READONLY_ENABLED=true
+  oc -n openshift-image-registry rsh deploy/image-registry
+  sh-5.1$ registry garbage-collect --dry-run /etc/docker/registry/config.yml
+  sh-5.1$ registry garbage-collect /etc/docker/registry/config.yml
+  ```
+
+  (There is no `oc` wrapper for garbage collection in RHOCP 4 — verify the
+  binary and config paths inside the pod with `command -v registry`.)
 - `_uploads/` with stale content indicates interrupted pushes; GC cleans
   those too.
 - In OCP 4, `/registry` lives on the registry's PVC: `oc rsh` into an
